@@ -1,17 +1,16 @@
 import { embed, embedMany } from "ai";
-import { google } from "@ai-sdk/google";
+import { embeddingModel, llmConfig } from "@/lib/llm/models";
 
-const MODEL = google.embedding("gemini-embedding-001");
-
-function ensureGeminiEnv() {
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY && process.env.GEMINI_API_KEY) {
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY = process.env.GEMINI_API_KEY;
-  }
+function currentModel() {
+  const cfg = llmConfig();
+  return cfg ? embeddingModel(cfg) : null;
 }
 
+/** Empty vectors when no embedder is configured; retrieval then ranks by keywords. */
 export async function embedTexts(texts: string[]): Promise<number[][]> {
-  ensureGeminiEnv();
   if (texts.length === 0) return [];
+  const model = currentModel();
+  if (!model) return texts.map(() => []);
 
   const batchSize = 32;
   const vectors: number[][] = [];
@@ -19,7 +18,7 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
   for (let i = 0; i < texts.length; i += batchSize) {
     const batch = texts.slice(i, i + batchSize);
     const { embeddings } = await embedMany({
-      model: MODEL,
+      model,
       values: batch,
     });
     vectors.push(...embeddings);
@@ -29,9 +28,10 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
 }
 
 export async function embedQuery(text: string): Promise<number[]> {
-  ensureGeminiEnv();
+  const model = currentModel();
+  if (!model) throw new Error("No embedding model configured");
   const { embedding } = await embed({
-    model: MODEL,
+    model,
     value: text,
   });
   return embedding;

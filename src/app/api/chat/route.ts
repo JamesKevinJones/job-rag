@@ -4,7 +4,7 @@ import {
   streamText,
   type UIMessage,
 } from "ai";
-import { google } from "@ai-sdk/google";
+import { chatModel, llmConfig } from "@/lib/llm/models";
 import { buildSystemPrompt } from "@/lib/rag/prompt";
 import { hybridRetrieve } from "@/lib/rag/retrieve";
 import { chatTools } from "@/lib/rag/tools";
@@ -12,22 +12,8 @@ import { chatTools } from "@/lib/rag/tools";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-function hasGeminiKey(): boolean {
-  return Boolean(
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GEMINI_API_KEY,
-  );
-}
-
-function ensureGeminiEnv() {
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY && process.env.GEMINI_API_KEY) {
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY = process.env.GEMINI_API_KEY;
-  }
-}
-
 export async function POST(req: Request) {
   try {
-    ensureGeminiEnv();
-
     const body = (await req.json()) as { messages: UIMessage[] };
     const messages = body.messages ?? [];
 
@@ -40,11 +26,12 @@ export async function POST(req: Request) {
         .join("\n")
         .trim() || "";
 
-    if (!hasGeminiKey()) {
+    const cfg = llmConfig();
+    if (!cfg) {
       return Response.json(
         {
           error:
-            "GOOGLE_GENERATIVE_AI_API_KEY is not configured. Add your Gemini key in Vercel env vars or .env.local.",
+            "No model provider is configured. Set GEMINI_API_KEY, or LLM_BASE_URL (+ LLM_MODEL, LLM_API_KEY) for any OpenAI-compatible provider.",
         },
         { status: 500 },
       );
@@ -55,7 +42,7 @@ export async function POST(req: Request) {
       : { jobs: [], where: null, usedFallback: false };
 
     const result = streamText({
-      model: google("gemini-flash-latest"),
+      model: chatModel(cfg),
       system: buildSystemPrompt({
         jobs: retrieved.jobs,
         where: retrieved.where,

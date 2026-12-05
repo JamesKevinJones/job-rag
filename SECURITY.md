@@ -16,7 +16,7 @@
 
 | Route | Risk | Mitigation |
 |-------|------|------------|
-| `POST /api/chat` | Unauthenticated Gemini usage / quota burn | Consider Vercel Firewall rate limits; rotate keys if abused |
+| `POST /api/chat` | Unauthenticated model usage / quota burn (whichever provider is configured) | Consider Vercel Firewall rate limits; rotate keys if abused |
 | `POST /api/ingest` | Expensive scrape/embed | Disabled unless `INGEST_SECRET` is set; uses timing-safe Bearer check |
 | `GET /api/ingest` | Index stats only | No secrets returned |
 | `GET /api/jobs` | Public job listings | Intentional (scraped public jobs) |
@@ -25,5 +25,5 @@
 
 - [ ] `git status` shows no `.env*` except `.env.local.example`
 - [ ] `git grep` finds no real key material
-- [ ] Vercel has only `GOOGLE_GENERATIVE_AI_API_KEY` (and optional `INGEST_SECRET`)
+- [ ] Vercel has only the provider key in use (`GOOGLE_GENERATIVE_AI_API_KEY` or `LLM_API_KEY`), plus optional `INGEST_SECRET`
 - [ ] No stale `OPENAI_API_KEY` left in Vercel
