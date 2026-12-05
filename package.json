@@ -7,11 +7,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "tsx --test src/lib/llm/config.test.ts src/lib/rag/vectors.test.ts",
     "ingest": "tsx --env-file=.env.local scripts/ingest.ts",
     "seed": "tsx scripts/seed-index.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.31",
+    "@ai-sdk/openai-compatible": "3.0.20",
     "@ai-sdk/react": "^4.0.51",
     "ai": "^7.0.48",
     "cheerio": "^1.2.0",

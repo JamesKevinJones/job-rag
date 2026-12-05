@@ -4,16 +4,14 @@ import {
   pruneStaleJobs,
   upsertJobs,
 } from "../src/lib/rag/store";
+import { llmConfig } from "../src/lib/llm/models";
 
 async function main() {
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY && !process.env.GEMINI_API_KEY) {
+  if (!llmConfig()) {
     console.error(
-      "Missing GOOGLE_GENERATIVE_AI_API_KEY. Copy .env.local.example to .env.local.",
+      "No model provider configured: set GEMINI_API_KEY, or LLM_BASE_URL (+ LLM_MODEL, LLM_EMBEDDING_MODEL). See .env.local.example.",
     );
     process.exit(1);
-  }
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY && process.env.GEMINI_API_KEY) {
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY = process.env.GEMINI_API_KEY;
   }
 
   console.log("Scraping RemoteOK, Remotive, and HTML listings…");

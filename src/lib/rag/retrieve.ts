@@ -1,5 +1,7 @@
 import { embedQuery } from "@/lib/rag/embeddings";
-import { loadAllJobs, type StoredJob } from "@/lib/rag/store";
+import { indexEmbeddingModel, loadAllJobs, type StoredJob } from "@/lib/rag/store";
+import { vectorsUsable } from "@/lib/rag/vectors";
+import { currentEmbeddingModelId } from "@/lib/llm/models";
 
 export type RetrievedJob = {
   jobId: string;
@@ -196,7 +198,11 @@ export async function hybridRetrieve(
     usedFallback = true;
   }
 
-  const hasVectors = pool.some((job) => job.vector?.length);
+  const hasVectors = vectorsUsable(
+    await indexEmbeddingModel(),
+    currentEmbeddingModelId(),
+    pool.some((job) => job.vector?.length),
+  );
   let ranked: { job: StoredJob; score: number }[];
 
   if (hasVectors) {

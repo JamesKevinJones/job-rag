@@ -40,10 +40,18 @@ bill, and a cold-start penalty bought to avoid a linear scan that finishes in
 milliseconds. It also means the whole thing deploys to Vercel with no
 provisioning.
 
-**It degrades instead of failing.** With `GOOGLE_GENERATIVE_AI_API_KEY` set,
-ranking is cosine similarity over Gemini embeddings. Without one, the same
-retrieval path falls back to keyword scoring and the app still runs. You can
-clone this and see it work before you have credentials.
+**It degrades instead of failing.** With an embedding model configured, ranking
+is cosine similarity over its embeddings. Without one, the same retrieval path
+falls back to keyword scoring and the app still runs. You can clone this and see
+it work before you have credentials.
+
+**It isn't tied to one provider.** Gemini is the default
+(`GOOGLE_GENERATIVE_AI_API_KEY`). Set `LLM_BASE_URL`, `LLM_MODEL` and
+`LLM_EMBEDDING_MODEL` (plus `LLM_API_KEY` if needed) to use any OpenAI-compatible
+provider instead: OpenAI, Groq, OpenRouter, Z.ai, or a local Ollama. The chat model
+must support tool calling. The index records which embedding model wrote its
+vectors, and vectors from a different model are never compared: they're dropped
+on the next ingest and ranking falls back to keywords until then.
 
 ## How retrieval works
 
@@ -79,12 +87,12 @@ attach embeddings and prune anything older than 48 hours:
 npm run ingest
 ```
 
-Put `GOOGLE_GENERATIVE_AI_API_KEY` in `.env.local` first. Bulk ingest runs as a
+Configure a provider in `.env.local` first (see `.env.local.example`). Bulk ingest runs as a
 CLI rather than in a route to avoid serverless timeouts.
 
 ## Deploying
 
-1. Set `GOOGLE_GENERATIVE_AI_API_KEY` in the Vercel project environment.
+1. Set `GOOGLE_GENERATIVE_AI_API_KEY`, or the `LLM_*` variables, in the Vercel project environment.
 2. Optionally set `INGEST_SECRET` to enable the protected `/api/ingest` re-seed.
 3. Deploy from GitHub.
 

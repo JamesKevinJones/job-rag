@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { llmConfig } from "@/lib/llm/models";
 import { NextResponse } from "next/server";
 import { getIndexStats, pruneStaleJobs, upsertJobs } from "@/lib/rag/store";
 import { scrapeAllJobs } from "@/lib/scraper";
@@ -52,11 +53,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY && process.env.GEMINI_API_KEY) {
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY = process.env.GEMINI_API_KEY;
-  }
-
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+  if (!llmConfig()) {
     return NextResponse.json(
       { ok: false, error: "Server is missing required configuration" },
       { status: 500 },

@@ -3,6 +3,8 @@ import path from "node:path";
 import type { JobListing } from "@/lib/scraper/types";
 import { toStoreRow, type JobRecord } from "@/lib/rag/chunk";
 import { embedTexts } from "@/lib/rag/embeddings";
+import { mergeRows } from "@/lib/rag/vectors";
+import { currentEmbeddingModelId } from "@/lib/llm/models";
 
 export const STALE_MS = 48 * 60 * 60 * 1000;
 
@@ -11,6 +13,8 @@ export type StoredJob = JobRecord;
 type JobIndexFile = {
   version: 1;
   updatedAt: number;
+  /** Which embedding model wrote the vectors. Absent in older files (= Gemini). */
+  embeddingModel?: string | null;
   jobs: StoredJob[];
 };
 
@@ -44,10 +48,16 @@ async function writeIndex(index: JobIndexFile): Promise<void> {
   const payload: JobIndexFile = {
     version: 1,
     updatedAt: Date.now(),
+    embeddingModel: index.embeddingModel,
     jobs: index.jobs,
   };
   await writeFile(indexPath(), JSON.stringify(payload), "utf8");
   memoryCache = payload;
+}
+
+/** The embedding model that wrote the stored vectors (undefined = legacy Gemini). */
+export async function indexEmbeddingModel(): Promise<string | undefined> {
+  return (await readIndex()).embeddingModel ?? undefined;
 }
 
 export async function loadAllJobs(): Promise<StoredJob[]> {
@@ -68,13 +78,14 @@ export async function upsertJobs(jobs: JobListing[]): Promise<{
   );
 
   const index = await readIndex();
-  const byId = new Map(index.jobs.map((job) => [job.jobId, job]));
-
-  for (const [id, row] of incoming) {
-    byId.set(id, row);
-  }
-
-  index.jobs = [...byId.values()];
+  const merged = mergeRows(
+    index.jobs,
+    index.embeddingModel ?? undefined,
+    [...incoming.values()],
+    currentEmbeddingModelId(),
+  );
+  index.jobs = merged.jobs;
+  index.embeddingModel = merged.embeddingModel;
   await writeIndex(index);
   return { upserted: incoming.size };
 }

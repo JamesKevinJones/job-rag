@@ -1,5 +1,24 @@
 # State
 
+## 2026-12-05: provider-agnostic chat and embeddings (branch, not deployed)
+
+Branch `feat/provider-agnostic-llm`. `LLM_BASE_URL` (+ `LLM_MODEL`, `LLM_EMBEDDING_MODEL`,
+`LLM_API_KEY`) switches chat and embeddings to any OpenAI-compatible provider via
+`@ai-sdk/openai-compatible`, pinned to exactly 3.0.20 because later 3.0.x pull a second
+`@ai-sdk/provider` that breaks the types against `ai@7.0.48`. Unset, Gemini as before, so
+merging changes nothing on Vercel until env vars change. The index now records its
+`embeddingModel`; vectors from another model are never compared (dropped on ingest,
+keyword ranking until then). `src/lib/llm/` is the only place SDK models are built.
+
+Checks: `npm test` 8/8, `tsc` clean, `next build` passes. `eslint` reports 3 problems
+that already exist on `main` (`html.ts` prefer-const, unused `_v`/`_t` in `store.ts`).
+Live on Ollama: `nomic-embed-text` embeddings rank sensibly (react query 0.62 vs python
+0.38); plain chat works; chat WITH the app's tools fails on gemma3:4b (`does not support
+tools`). The chat model must support tool calling; untested end to end on a tools model.
+
+**Next step:** pull a tools-capable local model (e.g. `qwen3:4b`) and run one chat
+through the UI, then `/security-review`, push, PR.
+
 ## 2026-10-18: plain-text answer fix shipped
 
 `9e1d5bb` is live: pushed to `main` (fast-forward, `79fb0f2`) at Kevin's go-ahead, and
